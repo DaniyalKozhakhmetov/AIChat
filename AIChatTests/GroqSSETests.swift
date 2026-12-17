@@ -45,7 +45,7 @@ struct GroqSSETests {
     }
 
     @Test func requestShape() throws {
-        let service = GroqService(apiKey: "k", model: "openai/gpt-oss-120b", session: .shared)
+        let service = GroqService(apiKey: "k", model: "groq/compound", session: .shared)
         let request = try service.makeRequest(messages: [
             AIMessage(role: .user, text: "Q"),
             AIMessage(role: .assistant, text: "A"),
@@ -57,7 +57,7 @@ struct GroqSSETests {
 
         let body = try #require(request.httpBody)
         let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
-        #expect(json["model"] as? String == "openai/gpt-oss-120b")
+        #expect(json["model"] as? String == "groq/compound")
         #expect(json["stream"] as? Bool == true)
         let messages = try #require(json["messages"] as? [[String: Any]])
         #expect(messages.compactMap { $0["role"] as? String } == ["user", "assistant", "user"])
@@ -65,7 +65,7 @@ struct GroqSSETests {
     }
 
     @Test func missingKey() async {
-        let service = GroqService(apiKey: "", model: "openai/gpt-oss-20b", session: .shared)
+        let service = GroqService(apiKey: "", model: "llama-3.1-8b-instant", session: .shared)
         await #expect(throws: AIServiceError.missingAPIKey(provider: "Groq", variable: "GROQ_API_KEY")) {
             for try await _ in service.streamReply(for: [AIMessage(role: .user, text: "Привет")]) {}
         }

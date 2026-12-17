@@ -40,7 +40,7 @@ struct ModelPicker: View {
         .disabled(!choice.provider.isAvailable)
     }
 
-    /// «openai/gpt-oss-120b» → «gpt-oss-120b», чтобы ярлык помещался в шапку.
+    /// «groq/compound» → «compound», чтобы ярлык помещался в шапку.
     static func shortName(_ model: String) -> String {
         model.split(separator: "/").last.map(String.init) ?? model
     }

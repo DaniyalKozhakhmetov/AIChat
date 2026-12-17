@@ -17,7 +17,7 @@ enum AIProvider: String, Codable, CaseIterable, Sendable {
     var models: [String] {
         switch self {
         case .gemini: ["gemini-3.8-flash"]
-        case .groq: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+        case .groq: ["groq/compound", "llama-3.1-8b-instant"]
         case .anthropic: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
         }
     }

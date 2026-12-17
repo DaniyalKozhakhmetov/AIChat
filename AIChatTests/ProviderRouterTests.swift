@@ -35,7 +35,7 @@ struct ProviderRouterTests {
 
     @Test func providerCatalog() {
         #expect(AIProvider.gemini.models == ["gemini-3.8-flash"])
-        #expect(AIProvider.groq.models == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"])
+        #expect(AIProvider.groq.models == ["groq/compound", "llama-3.1-8b-instant"])
         #expect(AIProvider.anthropic.models == ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"])
         #expect(AIProvider.gemini.isAvailable && AIProvider.groq.isAvailable)
         #expect(!AIProvider.anthropic.isAvailable)
@@ -43,7 +43,7 @@ struct ProviderRouterTests {
     }
 
     @Test func choicePersists() {
-        let groq = ModelChoice(provider: .groq, model: "openai/gpt-oss-20b")
+        let groq = ModelChoice(provider: .groq, model: "llama-3.1-8b-instant")
         let selection = ModelSelection(defaults: defaults)
         selection.choice = groq
         #expect(ModelSelection.load(from: defaults) == groq)
@@ -67,14 +67,14 @@ struct ProviderRouterTests {
     @Test func routerPicksServiceType() {
         let router = ProviderRouter(keys: noKeys, session: .shared, currentChoice: { .default })
         #expect(router.service(for: ModelChoice(provider: .gemini, model: "gemini-3.8-flash")) is GeminiService)
-        #expect(router.service(for: ModelChoice(provider: .groq, model: "openai/gpt-oss-20b")) is GroqService)
+        #expect(router.service(for: ModelChoice(provider: .groq, model: "llama-3.1-8b-instant")) is GroqService)
         #expect(router.service(for: ModelChoice(provider: .anthropic, model: "claude-opus-5-5")) is AnthropicService)
-        let groq = router.service(for: ModelChoice(provider: .groq, model: "openai/gpt-oss-20b")) as? GroqService
-        #expect(groq?.model == "openai/gpt-oss-20b")
+        let groq = router.service(for: ModelChoice(provider: .groq, model: "llama-3.1-8b-instant")) as? GroqService
+        #expect(groq?.model == "llama-3.1-8b-instant")
     }
 
     @Test func choiceReadPerRequest() async {
-        let box = ChoiceBox(ModelChoice(provider: .groq, model: "openai/gpt-oss-20b"))
+        let box = ChoiceBox(ModelChoice(provider: .groq, model: "llama-3.1-8b-instant"))
         let router = ProviderRouter(keys: noKeys, session: .shared, currentChoice: { box.choice })
 
         #expect(await missingKey(router.streamReply(for: [AIMessage(role: .user, text: "Q")]))
@@ -85,7 +85,7 @@ struct ProviderRouterTests {
     }
 
     @Test func switchDuringGenerationKeepsStartedProvider() async {
-        let box = ChoiceBox(ModelChoice(provider: .groq, model: "openai/gpt-oss-20b"))
+        let box = ChoiceBox(ModelChoice(provider: .groq, model: "llama-3.1-8b-instant"))
         let router = ProviderRouter(keys: noKeys, session: .shared, currentChoice: { box.choice })
         let stream = router.streamReply(for: [AIMessage(role: .user, text: "Q")])
         box.choice = .default
@@ -103,7 +103,7 @@ struct ProviderRouterTests {
     }
 
     @Test func pickerShortName() {
-        #expect(ModelPicker.shortName("openai/gpt-oss-120b") == "gpt-oss-120b")
+        #expect(ModelPicker.shortName("groq/compound") == "compound")
         #expect(ModelPicker.shortName("gemini-3.8-flash") == "gemini-3.8-flash")
     }
 }
