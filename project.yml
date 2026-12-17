@@ -21,7 +21,7 @@ targets:
         excludes:
           - "**/*.generated.swift"
       # Создаётся фазой сборки «Obfuscate API key» до компиляции; в .gitignore.
-      - path: AIChat/Services/ObfuscatedKey+Anthropic.generated.swift
+      - path: AIChat/Services/ObfuscatedKey+Keys.generated.swift
         optional: true
     settings:
       base:
@@ -35,37 +35,45 @@ targets:
     scheme:
       testTargets:
         - AIChatTests
-    # Ключ из Secrets.xcconfig попадает в приложение не открытым текстом, а XOR со случайной солью
+    # Ключи из Secrets.xcconfig попадают в приложение не открытым текстом, а XOR со случайной солью
     # (см. ObfuscatedKey.swift). Сгенерированный файл в .gitignore и не коммитится.
     preBuildScripts:
       - name: Obfuscate API key
+        # Иначе Xcode пишет в лог сборки все переменные окружения, включая ключи.
+        showEnvVars: false
         shell: /bin/bash
         basedOnDependencyAnalysis: true
         inputFiles:
           - $(SRCROOT)/Secrets.xcconfig
         outputFiles:
-          - $(SRCROOT)/AIChat/Services/ObfuscatedKey+Anthropic.generated.swift
+          - $(SRCROOT)/AIChat/Services/ObfuscatedKey+Keys.generated.swift
         script: |
           set -euo pipefail
           out="${SCRIPT_OUTPUT_FILE_0:?}"
-          key="${ANTHROPIC_API_KEY:-}"
-          salt=($(od -An -v -N32 -tu1 /dev/urandom))
-          salt_list=""
-          for byte in "${salt[@]}"; do salt_list+="${salt_list:+, }$byte"; done
-          bytes_list=""
-          if [ -n "$key" ]; then
-            i=0
-            for byte in $(printf '%s' "$key" | od -An -v -tu1); do
-              bytes_list+="${bytes_list:+, }$(( byte ^ salt[i % ${#salt[@]}] ))"
-              i=$((i + 1))
-            done
-          fi
+          lines=""
+          for pair in "gemini:${GEMINI_API_KEY:-}"; do
+            name="${pair%%:*}"
+            key="${pair#*:}"
+            salt=($(od -An -v -N32 -tu1 /dev/urandom))
+            salt_list=""
+            for byte in "${salt[@]}"; do salt_list+="${salt_list:+, }$byte"; done
+            bytes_list=""
+            if [ -n "$key" ]; then
+              i=0
+              for byte in $(printf '%s' "$key" | od -An -v -tu1); do
+                bytes_list+="${bytes_list:+, }$(( byte ^ salt[i % ${#salt[@]}] ))"
+                i=$((i + 1))
+              done
+            fi
+            lines+="    static let $name = ObfuscatedKey(bytes: [$bytes_list], salt: [$salt_list])"$'\n'
+          done
           mkdir -p "$(dirname "$out")"
-          printf '%s\n' \
-            "// Сгенерировано фазой сборки «Obfuscate API key» (project.yml). Не редактировать." \
-            "extension ObfuscatedKey {" \
-            "    static let anthropic = ObfuscatedKey(bytes: [$bytes_list], salt: [$salt_list])" \
-            "}" > "$out"
+          {
+            echo "// Сгенерировано фазой сборки «Obfuscate API key» (project.yml). Не редактировать."
+            echo "extension ObfuscatedKey {"
+            printf '%s' "$lines"
+            echo "}"
+          } > "$out"
   AIChatTests:
     type: bundle.unit-test
     platform: iOS

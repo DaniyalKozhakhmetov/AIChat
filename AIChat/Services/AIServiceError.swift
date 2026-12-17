@@ -2,7 +2,7 @@ import Foundation
 
 /// Ошибки AI-сервиса с причиной, понятной человеку.
 enum AIServiceError: Error, Equatable, Sendable {
-    case missingAPIKey
+    case missingAPIKey(provider: String, variable: String)
     case invalidAPIKey
     case noInternet
     case timeout
@@ -19,8 +19,8 @@ enum AIServiceError: Error, Equatable, Sendable {
     /// Причина для поля статуса (без префикса «Ошибка:», его добавляет `ChatStatus`).
     var reason: String {
         switch self {
-        case .missingAPIKey:
-            "не задан ключ API (впишите ANTHROPIC_API_KEY в Secrets.xcconfig)"
+        case .missingAPIKey(let provider, let variable):
+            "не задан ключ API \(provider) (впишите \(variable) в Secrets.xcconfig)"
         case .invalidAPIKey:
             "неверный ключ API"
         case .noInternet:

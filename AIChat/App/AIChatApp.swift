@@ -14,7 +14,11 @@ struct AIChatApp: App {
             fatalError("Не удалось открыть хранилище истории чатов: \(error.localizedDescription)")
         }
         self.container = container
-        let service = AnthropicService(configuration: .fromBundle())
+        let service = GeminiService(
+            apiKey: ObfuscatedKey.gemini.reveal(),
+            model: GeminiService.defaultModel,
+            session: GeminiService.makeSession()
+        )
         _store = State(initialValue: ChatStore(modelContext: container.mainContext, service: service))
     }
 
