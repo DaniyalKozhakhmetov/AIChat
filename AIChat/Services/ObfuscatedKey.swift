@@ -2,8 +2,8 @@ import Foundation
 
 /// Ключ API в обфусцированном виде: байты ключа, сложенные по XOR со случайной солью.
 ///
-/// Значение `ObfuscatedKey.anthropic` генерирует при каждой сборке скрипт
-/// `Scripts/obfuscate-api-key.sh` из `ANTHROPIC_API_KEY` (Secrets.xcconfig), поэтому
+/// Значение `ObfuscatedKey.gemini` генерирует при каждой сборке фаза «Obfuscate API key»
+/// в project.yml из `GEMINI_API_KEY` (Secrets.xcconfig), поэтому
 /// ключа нет открытым текстом ни в Info.plist, ни в бинарнике (`strings` его не покажет).
 /// Это защита только от поверхностного просмотра, а не от реверс-инжиниринга:
 /// в продакшене ключ хранится на своём сервере, а не в приложении.

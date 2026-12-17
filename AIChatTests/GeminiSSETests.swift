@@ -108,4 +108,9 @@ struct GeminiSSETests {
         #expect(GeminiSSE.httpError(status: 403, body: body)
             == .http(status: 403, message: "Generative Language API has not been used in project 123 before or it is disabled."))
     }
+
+    @Test func appDefaults() {
+        #expect(GeminiService.defaultModel == "gemini-3.8-flash")
+        #expect(GeminiService.makeSession().configuration.timeoutIntervalForRequest == 120)
+    }
 }

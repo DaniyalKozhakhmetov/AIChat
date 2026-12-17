@@ -5,7 +5,6 @@ import SwiftUI
 struct AIChatApp: App {
     private let container: ModelContainer
     @State private var store: ChatStore
-    @State private var selection: ModelSelection
 
     init() {
         let container: ModelContainer
@@ -15,12 +14,10 @@ struct AIChatApp: App {
             fatalError("Не удалось открыть хранилище истории чатов: \(error.localizedDescription)")
         }
         self.container = container
-        _selection = State(initialValue: ModelSelection())
-        // Роутер читает выбор при каждом запросе; ModelSelection пишет его в UserDefaults.
-        let service = ProviderRouter(
-            keys: .fromBuild(),
-            session: ProviderRouter.makeSession(),
-            currentChoice: { ModelSelection.load(from: .standard) }
+        let service = GeminiService(
+            apiKey: ObfuscatedKey.gemini.reveal(),
+            model: GeminiService.defaultModel,
+            session: GeminiService.makeSession()
         )
         _store = State(initialValue: ChatStore(modelContext: container.mainContext, service: service))
     }
@@ -28,7 +25,6 @@ struct AIChatApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(store: store)
-                .environment(selection)
         }
         .modelContainer(container)
     }

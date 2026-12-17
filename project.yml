@@ -51,7 +51,7 @@ targets:
           set -euo pipefail
           out="${SCRIPT_OUTPUT_FILE_0:?}"
           lines=""
-          for pair in "anthropic:${ANTHROPIC_API_KEY:-}" "gemini:${GEMINI_API_KEY:-}" "groq:${GROQ_API_KEY:-}" "openRouter:${OPENROUTER_API_KEY:-}"; do
+          for pair in "gemini:${GEMINI_API_KEY:-}"; do
             name="${pair%%:*}"
             key="${pair#*:}"
             salt=($(od -An -v -N32 -tu1 /dev/urandom))

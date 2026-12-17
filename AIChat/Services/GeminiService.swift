@@ -4,6 +4,15 @@ import Foundation
 struct GeminiService: AIService {
     static let providerName = "Gemini"
     static let keyVariable = "GEMINI_API_KEY"
+    static let defaultModel = "gemini-3.8-flash"
+
+    /// Сессия для запросов: таймаут ожидания очередной порции данных — 120 с.
+    static func makeSession(timeout: TimeInterval = 120) -> URLSession {
+        let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForRequest = timeout
+        configuration.waitsForConnectivity = false
+        return URLSession(configuration: configuration)
+    }
 
     let apiKey: String
     let model: String

@@ -17,7 +17,7 @@ fi
 # project.yml ссылается на Secrets.xcconfig, поэтому файл должен существовать.
 if [ ! -f Secrets.xcconfig ]; then
   cp Secrets.example.xcconfig Secrets.xcconfig
-  echo "Создан Secrets.xcconfig из примера. Впишите в него GEMINI_API_KEY, GROQ_API_KEY и OPENROUTER_API_KEY."
+  echo "Создан Secrets.xcconfig из примера. Впишите в него GEMINI_API_KEY."
 fi
 
 if xcodegen generate; then
