@@ -21,7 +21,7 @@ targets:
         excludes:
           - "**/*.generated.swift"
       # Создаётся фазой сборки «Obfuscate API key» до компиляции; в .gitignore.
-      - path: AIChat/Services/ObfuscatedKey+Anthropic.generated.swift
+      - path: AIChat/Services/ObfuscatedKey+Keys.generated.swift
         optional: true
     settings:
       base:
@@ -35,7 +35,7 @@ targets:
     scheme:
       testTargets:
         - AIChatTests
-    # Ключ из Secrets.xcconfig попадает в приложение не открытым текстом, а XOR со случайной солью
+    # Ключи из Secrets.xcconfig попадают в приложение не открытым текстом, а XOR со случайной солью
     # (см. ObfuscatedKey.swift). Сгенерированный файл в .gitignore и не коммитится.
     preBuildScripts:
       - name: Obfuscate API key
@@ -44,7 +44,7 @@ targets:
         inputFiles:
           - $(SRCROOT)/Secrets.xcconfig
         outputFiles:
-          - $(SRCROOT)/AIChat/Services/ObfuscatedKey+Anthropic.generated.swift
+          - $(SRCROOT)/AIChat/Services/ObfuscatedKey+Keys.generated.swift
         script: |
           set -euo pipefail
           out="${SCRIPT_OUTPUT_FILE_0:?}"

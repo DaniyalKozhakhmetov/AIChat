@@ -26,4 +26,12 @@ struct ProviderRouter: AIService {
         case .anthropic: AnthropicService(apiKey: keys.anthropic, model: choice.model, session: session)
         }
     }
+
+    /// Сессия для запросов к AI: таймаут ожидания очередной порции данных — 120 с.
+    static func makeSession(timeout: TimeInterval = 120) -> URLSession {
+        let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForRequest = timeout
+        configuration.waitsForConnectivity = false
+        return URLSession(configuration: configuration)
+    }
 }

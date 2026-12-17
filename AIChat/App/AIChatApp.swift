@@ -5,6 +5,7 @@ import SwiftUI
 struct AIChatApp: App {
     private let container: ModelContainer
     @State private var store: ChatStore
+    @State private var selection: ModelSelection
 
     init() {
         let container: ModelContainer
@@ -14,13 +15,20 @@ struct AIChatApp: App {
             fatalError("Не удалось открыть хранилище истории чатов: \(error.localizedDescription)")
         }
         self.container = container
-        let service = AnthropicService(apiKey: ObfuscatedKey.anthropic.reveal(), model: "claude-opus-5-5", session: .shared)
+        _selection = State(initialValue: ModelSelection())
+        // Роутер читает выбор при каждом запросе; ModelSelection пишет его в UserDefaults.
+        let service = ProviderRouter(
+            keys: .fromBuild(),
+            session: ProviderRouter.makeSession(),
+            currentChoice: { ModelSelection.load(from: .standard) }
+        )
         _store = State(initialValue: ChatStore(modelContext: container.mainContext, service: service))
     }
 
     var body: some Scene {
         WindowGroup {
             RootView(store: store)
+                .environment(selection)
         }
         .modelContainer(container)
     }
