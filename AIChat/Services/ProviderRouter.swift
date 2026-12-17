@@ -23,6 +23,7 @@ struct ProviderRouter: AIService {
         switch choice.provider {
         case .gemini: GeminiService(apiKey: keys.gemini, model: choice.model, session: session)
         case .groq: GroqService(apiKey: keys.groq, model: choice.model, session: session)
+        case .openRouter: OpenRouterService(apiKey: keys.openRouter, model: choice.model, session: session)
         case .anthropic: AnthropicService(apiKey: keys.anthropic, model: choice.model, session: session)
         }
     }

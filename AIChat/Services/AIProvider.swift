@@ -4,12 +4,14 @@ import Foundation
 enum AIProvider: String, Codable, CaseIterable, Sendable {
     case gemini
     case groq
+    case openRouter
     case anthropic
 
     var displayName: String {
         switch self {
         case .gemini: "Gemini"
         case .groq: "Groq"
+        case .openRouter: "OpenRouter"
         case .anthropic: "Anthropic"
         }
     }
@@ -18,6 +20,7 @@ enum AIProvider: String, Codable, CaseIterable, Sendable {
         switch self {
         case .gemini: ["gemini-3.8-flash"]
         case .groq: ["groq/compound", "llama-3.1-8b-instant"]
+        case .openRouter: ["google/gemma-4-26b-a4b-it:free"]
         case .anthropic: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
         }
     }
@@ -43,6 +46,7 @@ struct ModelChoice: Codable, Equatable, Sendable {
 struct APIKeys: Sendable {
     let gemini: String
     let groq: String
+    let openRouter: String
     let anthropic: String
 
     /// Ключи, обфусцированные при сборке из Secrets.xcconfig.
@@ -50,6 +54,7 @@ struct APIKeys: Sendable {
         APIKeys(
             gemini: ObfuscatedKey.gemini.reveal(),
             groq: ObfuscatedKey.groq.reveal(),
+            openRouter: ObfuscatedKey.openRouter.reveal(),
             anthropic: ObfuscatedKey.anthropic.reveal()
         )
     }

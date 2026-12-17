@@ -9,39 +9,39 @@ struct GroqSSETests {
     }
 
     @Test func textDelta() throws {
-        #expect(try GroqSSE.events(fromLine: delta(#"{"content":"Hi"}"#)) == [.text("Hi")])
+        #expect(try ChatCompletionsSSE.events(fromLine: delta(#"{"content":"Hi"}"#)) == [.text("Hi")])
     }
 
     @Test func doneFinishes() throws {
-        #expect(try GroqSSE.events(fromLine: "data: [DONE]") == [.finished])
+        #expect(try ChatCompletionsSSE.events(fromLine: "data: [DONE]") == [.finished])
     }
 
     @Test func roleOnlyDeltaIgnored() throws {
-        #expect(try GroqSSE.events(fromLine: delta(#"{"role":"assistant","content":""}"#)) == [])
-        #expect(try GroqSSE.events(fromLine: delta("{}", finish: "stop")) == [])
-        #expect(try GroqSSE.events(fromLine: "") == [])
+        #expect(try ChatCompletionsSSE.events(fromLine: delta(#"{"role":"assistant","content":""}"#)) == [])
+        #expect(try ChatCompletionsSSE.events(fromLine: delta("{}", finish: "stop")) == [])
+        #expect(try ChatCompletionsSSE.events(fromLine: "") == [])
     }
 
     @Test func contentFilterIsRefusal() {
         #expect(throws: AIServiceError.refused) {
-            try GroqSSE.events(fromLine: delta("{}", finish: "content_filter"))
+            try ChatCompletionsSSE.events(fromLine: delta("{}", finish: "content_filter"))
         }
     }
 
     @Test func midStreamErrorHasReason() {
         let line = #"data: {"error":{"message":"Service unavailable","type":"internal_server_error"}}"#
         #expect(throws: AIServiceError.stream(message: "Service unavailable")) {
-            try GroqSSE.events(fromLine: line)
+            try ChatCompletionsSSE.events(fromLine: line)
         }
     }
 
     @Test func httpErrors() {
         let invalidKey = Data(#"{"error":{"message":"Invalid API Key","type":"invalid_request_error","code":"invalid_api_key"}}"#.utf8)
-        #expect(GroqSSE.httpError(status: 401, body: invalidKey) == .invalidAPIKey)
-        #expect(GroqSSE.httpError(status: 429, body: Data()) == .rateLimited)
-        #expect(GroqSSE.httpError(status: 503, body: Data()) == .overloaded)
+        #expect(ChatCompletionsSSE.httpError(status: 401, body: invalidKey) == .invalidAPIKey)
+        #expect(ChatCompletionsSSE.httpError(status: 429, body: Data()) == .rateLimited)
+        #expect(ChatCompletionsSSE.httpError(status: 503, body: Data()) == .overloaded)
         let badModel = Data(#"{"error":{"message":"The model `x` does not exist","type":"invalid_request_error"}}"#.utf8)
-        #expect(GroqSSE.httpError(status: 404, body: badModel) == .http(status: 404, message: "The model `x` does not exist"))
+        #expect(ChatCompletionsSSE.httpError(status: 404, body: badModel) == .http(status: 404, message: "The model `x` does not exist"))
     }
 
     @Test func requestShape() throws {

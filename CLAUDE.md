@@ -41,12 +41,13 @@
 - Архитектура: MVVM, `@Observable` (Observation), Swift Concurrency (`async/await`, `Task` для генерации; стоп = `task.cancel()`).
 - Хранение истории: **SwiftData** (`Chat`, `Message`), без внешних зависимостей.
 - AI API: сервис за протоколом `AIService` с методом, возвращающим `AsyncThrowingStream<String, Error>`. Реализация — через `URLSession.bytes(for:)` и разбор SSE.
-- Провайдеры переключаются глобально, меню «провайдер · модель» в шапке чата (`ModelPicker`), выбор (`ModelSelection`) хранится в UserDefaults. `ProviderRouter: AIService` на каждый запрос берёт текущий выбор и отдаёт работу `GeminiService` / `GroqService` / `AnthropicService`; начатый поток остаётся у прежнего провайдера, во время генерации меню недоступно.
+- Провайдеры переключаются глобально, меню «провайдер · модель» в шапке чата (`ModelPicker`), выбор (`ModelSelection`) хранится в UserDefaults. `ProviderRouter: AIService` на каждый запрос берёт текущий выбор и отдаёт работу `GeminiService` / `GroqService` / `OpenRouterService` / `AnthropicService`; начатый поток остаётся у прежнего провайдера, во время генерации меню недоступно.
   - **Gemini** (по умолчанию, `gemini-3.8-flash`): `…/v1beta/models/{model}:streamGenerateContent?alt=sse`, заголовок `x-goog-api-key`.
   - **Groq** (`groq/compound`, `llama-3.1-8b-instant`): OpenAI-совместимый `https://api.groq.com/openai/v1/chat/completions`, `stream: true`, конец потока `data: [DONE]`.
+  - **OpenRouter** (`google/gemma-4-26b-a4b-it:free`): тот же формат, `https://openrouter.ai/api/v1/chat/completions`. Общий для Groq и OpenRouter код — `ChatCompletionsSSE` (у OpenRouter `error.code` — число, строки `: OPENROUTER PROCESSING` пропускаются).
   - **Anthropic** — «в работе»: виден в меню серым, выбрать нельзя. Код `AnthropicService` сохранён (`claude-opus-5-5`, `anthropic-version: 2026-10-21`, `anthropic-beta: server-side-fallback-2026-07-01`, `fallbacks: "default"`); чтобы включить, достаточно `AIProvider.isAvailable`.
   - Общая часть (HTTP, SSE по строкам, отмена, обрыв без признака конца) — `SSEStreamer`; у провайдера только сборка запроса, разбор строки и перевод HTTP-ошибок в `AIServiceError`. Новый провайдер — новый сервис, случай в `AIProvider` и в `ProviderRouter.service(for:)`.
-- Ключи попадают в приложение так: `Secrets.xcconfig` (`GEMINI_API_KEY`, `GROQ_API_KEY`, `ANTHROPIC_API_KEY`) → фаза сборки «Obfuscate API key» в `project.yml` генерирует `AIChat/Services/ObfuscatedKey+Keys.generated.swift` (в `.gitignore`) с `ObfuscatedKey.gemini/.groq/.anthropic` (XOR со случайной солью, открытым текстом ключей нет ни в Info.plist, ни в бинарнике) → `APIKeys.fromBuild()`. Обфускация защищает только от поверхностного просмотра, не от реверса. Ключ внутри приложения допустим только для тестового задания; в продакшене запросы идут через свой сервер. Если ключ не задан, статус называет переменную, которую нужно заполнить.
+- Ключи попадают в приложение так: `Secrets.xcconfig` (`GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`) → фаза сборки «Obfuscate API key» в `project.yml` генерирует `AIChat/Services/ObfuscatedKey+Keys.generated.swift` (в `.gitignore`) с `ObfuscatedKey.gemini/.groq/.openRouter/.anthropic` (XOR со случайной солью, открытым текстом ключей нет ни в Info.plist, ни в бинарнике) → `APIKeys.fromBuild()`. Обфускация защищает только от поверхностного просмотра, не от реверса. Ключ внутри приложения допустим только для тестового задания; в продакшене запросы идут через свой сервер. Если ключ не задан, статус называет переменную, которую нужно заполнить.
 - Строки SSE разбираются по одной: каждое событие Anthropic — одна строка `data: {json}`, а `AsyncBytes.lines` пропускает пустые строки-разделители.
 - Ключ API не хардкодить и не коммитить: `Secrets.xcconfig` в `.gitignore`, пример — `Secrets.example.xcconfig`.
 - Внешних пакетов по умолчанию нет; если понадобятся — только SPM.
@@ -109,7 +110,7 @@ fi
 # project.yml ссылается на Secrets.xcconfig, поэтому файл должен существовать.
 if [ ! -f Secrets.xcconfig ]; then
   cp Secrets.example.xcconfig Secrets.xcconfig
-  echo "Создан Secrets.xcconfig из примера. Впишите в него GEMINI_API_KEY и GROQ_API_KEY."
+  echo "Создан Secrets.xcconfig из примера. Впишите в него GEMINI_API_KEY, GROQ_API_KEY и OPENROUTER_API_KEY."
 fi
 
 if xcodegen generate; then
@@ -151,7 +152,7 @@ targets:
 ```
 
 ### Порядок работы
-1. Двойной клик по `Build.command` (или `./Build.command` в терминале). При первом запуске он создаст `Secrets.xcconfig` — впишите туда `GEMINI_API_KEY` и `GROQ_API_KEY`.
+1. Двойной клик по `Build.command` (или `./Build.command` в терминале). При первом запуске он создаст `Secrets.xcconfig` — впишите туда `GEMINI_API_KEY`, `GROQ_API_KEY` и `OPENROUTER_API_KEY`.
 2. Открыть `AIChat.xcodeproj`, выбрать симулятор с iOS 18+, Run.
 3. После добавления/удаления файлов или изменения `project.yml` — снова запустить `Build.command`.
 
