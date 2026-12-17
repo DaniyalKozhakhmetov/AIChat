@@ -1,0 +1,10 @@
+# Xcode (проект генерируется XcodeGen)
+*.xcodeproj
+xcuserdata/
+DerivedData/
+build/
+.swiftpm/
+.DS_Store
+
+# Секреты
+Secrets.xcconfig
