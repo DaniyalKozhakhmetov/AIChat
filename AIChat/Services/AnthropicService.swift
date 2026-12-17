@@ -13,10 +13,11 @@ struct AnthropicService: AIService {
 
         static let defaultModel = "claude-opus-5-5"
 
-        /// Ключ и модель берутся из Info.plist, куда их подставляет Secrets.xcconfig.
+        /// Ключ — из обфусцированного значения, которое фаза сборки генерирует
+        /// из Secrets.xcconfig; модель — из Info.plist.
         static func fromBundle(_ bundle: Bundle = .main) -> Configuration {
             Configuration(
-                apiKey: value(for: "AnthropicAPIKey", in: bundle) ?? "",
+                apiKey: ObfuscatedKey.anthropic.reveal(),
                 model: value(for: "AnthropicModel", in: bundle) ?? defaultModel
             )
         }

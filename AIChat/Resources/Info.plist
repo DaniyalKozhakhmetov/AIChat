@@ -42,8 +42,6 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>AnthropicAPIKey</key>
-	<string>$(ANTHROPIC_API_KEY)</string>
 	<key>AnthropicModel</key>
 	<string>$(ANTHROPIC_MODEL)</string>
 </dict>

@@ -18,6 +18,11 @@ targets:
     platform: iOS
     sources:
       - path: AIChat
+        excludes:
+          - "**/*.generated.swift"
+      # Создаётся фазой сборки «Obfuscate API key» до компиляции; в .gitignore.
+      - path: AIChat/Services/ObfuscatedKey+Anthropic.generated.swift
+        optional: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.aichat
@@ -30,6 +35,37 @@ targets:
     scheme:
       testTargets:
         - AIChatTests
+    # Ключ из Secrets.xcconfig попадает в приложение не открытым текстом, а XOR со случайной солью
+    # (см. ObfuscatedKey.swift). Сгенерированный файл в .gitignore и не коммитится.
+    preBuildScripts:
+      - name: Obfuscate API key
+        shell: /bin/bash
+        basedOnDependencyAnalysis: true
+        inputFiles:
+          - $(SRCROOT)/Secrets.xcconfig
+        outputFiles:
+          - $(SRCROOT)/AIChat/Services/ObfuscatedKey+Anthropic.generated.swift
+        script: |
+          set -euo pipefail
+          out="${SCRIPT_OUTPUT_FILE_0:?}"
+          key="${ANTHROPIC_API_KEY:-}"
+          salt=($(od -An -v -N32 -tu1 /dev/urandom))
+          salt_list=""
+          for byte in "${salt[@]}"; do salt_list+="${salt_list:+, }$byte"; done
+          bytes_list=""
+          if [ -n "$key" ]; then
+            i=0
+            for byte in $(printf '%s' "$key" | od -An -v -tu1); do
+              bytes_list+="${bytes_list:+, }$(( byte ^ salt[i % ${#salt[@]}] ))"
+              i=$((i + 1))
+            done
+          fi
+          mkdir -p "$(dirname "$out")"
+          printf '%s\n' \
+            "// Сгенерировано фазой сборки «Obfuscate API key» (project.yml). Не редактировать." \
+            "extension ObfuscatedKey {" \
+            "    static let anthropic = ObfuscatedKey(bytes: [$bytes_list], salt: [$salt_list])" \
+            "}" > "$out"
   AIChatTests:
     type: bundle.unit-test
     platform: iOS
