@@ -92,4 +92,14 @@ struct GeminiSSETests {
             for try await _ in service.streamReply(for: [AIMessage(role: .user, text: "Q")]) {}
         }
     }
+
+    @Test(.timeLimit(.minutes(1))) func httpErrorEndsStreamWithReason() async {
+        let model = "stub-\(UUID().uuidString)"
+        let body = #"{"error":{"code":503,"message":"This model is currently experiencing high demand.","status":"UNAVAILABLE"}}"#
+        let session = StubURLProtocol.session(path: "/v1beta/models/\(model):streamGenerateContent", status: 503, body: body)
+        let service = GeminiService(apiKey: "k", model: model, session: session)
+        await #expect(throws: AIServiceError.overloaded) {
+            for try await _ in service.streamReply(for: [AIMessage(role: .user, text: "Q")]) {}
+        }
+    }
 }

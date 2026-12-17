@@ -101,4 +101,9 @@ struct ProviderRouterTests {
         #expect(await missingKey(router.streamReply(for: [AIMessage(role: .user, text: "Q")]))
             == .missingAPIKey(provider: "Gemini", variable: "GEMINI_API_KEY"))
     }
+
+    @Test func pickerShortName() {
+        #expect(ModelPicker.shortName("openai/gpt-oss-120b") == "gpt-oss-120b")
+        #expect(ModelPicker.shortName("gemini-3.8-flash") == "gemini-3.8-flash")
+    }
 }

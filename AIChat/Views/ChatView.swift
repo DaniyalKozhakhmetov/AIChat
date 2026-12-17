@@ -45,5 +45,10 @@ struct ChatView: View {
         }
         .navigationTitle(viewModel.chat.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ModelPicker(isDisabled: viewModel.isGenerating)
+            }
+        }
     }
 }
