@@ -103,7 +103,9 @@ enum GeminiSSE {
     static func httpError(status: Int, body: Data) -> AIServiceError {
         let details = try? JSONDecoder().decode(ErrorEnvelope.self, from: body).error
         let reasons = details?.details?.compactMap(\.reason) ?? []
-        if reasons.contains("API_KEY_INVALID") || status == 401 || status == 403 {
+        // 403 PERMISSION_DENIED бывает и с верным ключом (API выключен, ограничения ключа) —
+        // тогда показываем причину от Google, а не «неверный ключ».
+        if reasons.contains("API_KEY_INVALID") || status == 401 {
             return .invalidAPIKey
         }
         switch status {

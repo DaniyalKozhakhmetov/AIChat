@@ -39,6 +39,8 @@ targets:
     # (см. ObfuscatedKey.swift). Сгенерированный файл в .gitignore и не коммитится.
     preBuildScripts:
       - name: Obfuscate API key
+        # Иначе Xcode пишет в лог сборки все переменные окружения, включая ключи.
+        showEnvVars: false
         shell: /bin/bash
         basedOnDependencyAnalysis: true
         inputFiles:

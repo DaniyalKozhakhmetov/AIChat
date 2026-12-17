@@ -41,7 +41,7 @@ struct GeminiSSETests {
     @Test func httpErrors() {
         let invalidKey = Data(#"{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID"}]}}"#.utf8)
         #expect(GeminiSSE.httpError(status: 400, body: invalidKey) == .invalidAPIKey)
-        #expect(GeminiSSE.httpError(status: 403, body: Data()) == .invalidAPIKey)
+        #expect(GeminiSSE.httpError(status: 401, body: Data()) == .invalidAPIKey)
         #expect(GeminiSSE.httpError(status: 429, body: Data()) == .rateLimited)
         #expect(GeminiSSE.httpError(status: 503, body: Data()) == .overloaded)
         let badModel = Data(#"{"error":{"code":400,"message":"Bad model","status":"INVALID_ARGUMENT"}}"#.utf8)
@@ -101,5 +101,11 @@ struct GeminiSSETests {
         await #expect(throws: AIServiceError.overloaded) {
             for try await _ in service.streamReply(for: [AIMessage(role: .user, text: "Q")]) {}
         }
+    }
+
+    @Test func permissionDeniedKeepsGoogleReason() {
+        let body = Data(#"{"error":{"code":403,"message":"Generative Language API has not been used in project 123 before or it is disabled.","status":"PERMISSION_DENIED"}}"#.utf8)
+        #expect(GeminiSSE.httpError(status: 403, body: body)
+            == .http(status: 403, message: "Generative Language API has not been used in project 123 before or it is disabled."))
     }
 }
