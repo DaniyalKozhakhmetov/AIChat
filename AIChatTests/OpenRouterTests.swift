@@ -5,7 +5,14 @@ import Testing
 struct OpenRouterTests {
     @Test func catalog() {
         #expect(AIProvider.openRouter.displayName == "OpenRouter")
-        #expect(AIProvider.openRouter.models == ["google/gemma-4-26b-a4b-it:free"])
+        #expect(AIProvider.openRouter.models == [
+            "google/gemma-4-26b-a4b-it:free",
+            "z-ai/glm-5.3:free",
+            "nvidia/nemotron-3.5-lightning:free",
+            "nvidia/nemotron-3.5-super-vl:free",
+        ])
+        // Только бесплатные модели.
+        #expect(AIProvider.openRouter.models.allSatisfy { $0.hasSuffix(":free") })
         #expect(AIProvider.openRouter.isAvailable)
         #expect(AIProvider.allCases.map(\.displayName) == ["Gemini", "Groq", "OpenRouter", "Anthropic"])
         #expect(ModelPicker.shortName("google/gemma-4-26b-a4b-it:free") == "gemma-4-26b-a4b-it:free")

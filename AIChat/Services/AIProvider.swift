@@ -20,7 +20,12 @@ enum AIProvider: String, Codable, CaseIterable, Sendable {
         switch self {
         case .gemini: ["gemini-3.8-flash"]
         case .groq: ["groq/compound", "llama-3.1-8b-instant"]
-        case .openRouter: ["google/gemma-4-26b-a4b-it:free"]
+        case .openRouter: [ // только бесплатные (`:free`)
+            "google/gemma-4-26b-a4b-it:free",
+            "z-ai/glm-5.3:free",
+            "nvidia/nemotron-3.5-lightning:free",
+            "nvidia/nemotron-3.5-super-vl:free",
+        ]
         case .anthropic: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
         }
     }
