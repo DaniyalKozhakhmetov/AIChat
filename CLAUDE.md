@@ -41,6 +41,9 @@
 - Архитектура: MVVM, `@Observable` (Observation), Swift Concurrency (`async/await`, `Task` для генерации; стоп = `task.cancel()`).
 - Хранение истории: **SwiftData** (`Chat`, `Message`), без внешних зависимостей.
 - AI API: сервис за протоколом `AIService` с методом, возвращающим `AsyncThrowingStream<String, Error>`. Реализация — через `URLSession.bytes(for:)` и разбор SSE. Конкретный провайдер и модель выбираются отдельно.
+- Провайдер по умолчанию: **Anthropic Messages API** (`AnthropicService`), модель `claude-opus-5-5`, заголовок `anthropic-version: 2026-10-21`, `stream: true`. Включён серверный fallback при отказе модели (`anthropic-beta: server-side-fallback-2026-07-01`, `fallbacks: "default"`). Чтобы сменить провайдера, достаточно новой реализации `AIService` и замены в `AIChatApp`.
+- Ключ попадает в приложение так: `Secrets.xcconfig` (`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`) → `Info.plist` (`AnthropicAPIKey`, `AnthropicModel`) → `AnthropicService.Configuration.fromBundle()`. Ключ внутри приложения допустим только для тестового задания; в продакшене запросы идут через свой сервер.
+- Строки SSE разбираются по одной: каждое событие Anthropic — одна строка `data: {json}`, а `AsyncBytes.lines` пропускает пустые строки-разделители.
 - Ключ API не хардкодить и не коммитить: `Secrets.xcconfig` в `.gitignore`, пример — `Secrets.example.xcconfig`.
 - Внешних пакетов по умолчанию нет; если понадобятся — только SPM.
 
@@ -56,6 +59,7 @@
 │   ├── Models/         # Chat, Message (SwiftData), ChatStatus
 │   ├── Services/       # AIService (протокол), реализация со streaming
 │   ├── ViewModels/     # ChatViewModel: отправка, стоп, повтор, статус
+│   │                   # ChatStore: создание/удаление чатов, ViewModel по id чата
 │   ├── Views/          # SidebarView, ChatView, MessageRow, InputBar, StatusField
 │   └── Resources/      # Assets, Info.plist
 └── AIChatTests/
@@ -87,19 +91,37 @@ enum ChatStatus: Equatable {
 cd "$(dirname "$0")" || exit 1
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
+pause() {
+  read -n 1 -s -r -p "Нажмите любую клавишу для выхода..."
+  echo
+}
+
 if ! command -v xcodegen >/dev/null 2>&1; then
   echo "XcodeGen не найден. Установите: brew install xcodegen"
-  read -n 1 -s -r -p "Нажмите любую клавишу для выхода..."
+  pause
   exit 1
 fi
 
-xcodegen generate && echo "Готово: проект сгенерирован."
+# project.yml ссылается на Secrets.xcconfig, поэтому файл должен существовать.
+if [ ! -f Secrets.xcconfig ]; then
+  cp Secrets.example.xcconfig Secrets.xcconfig
+  echo "Создан Secrets.xcconfig из примера. Впишите в него ANTHROPIC_API_KEY."
+fi
+
+if xcodegen generate; then
+  echo "Готово: проект сгенерирован."
+else
+  echo "Ошибка: xcodegen generate завершился с ошибкой."
+  pause
+  exit 1
+fi
 ```
 - Файл должен быть исполняемым: `chmod +x Build.command`.
 - Чтобы бит сохранился в git: `git update-index --chmod=+x Build.command`.
 - `PATH` выставляется явно, потому что при запуске из Finder Homebrew может быть не в `PATH`.
 
 ### project.yml (минимальный каркас) **[предложение]**
+Актуальная версия лежит в корне: там же `configFiles` для `Secrets.xcconfig`, `INFOPLIST_FILE` и схема с тестами.
 ```yaml
 name: AIChat
 options:
@@ -125,7 +147,7 @@ targets:
 ```
 
 ### Порядок работы
-1. Двойной клик по `Build.command` (или `./Build.command` в терминале).
+1. Двойной клик по `Build.command` (или `./Build.command` в терминале). При первом запуске он создаст `Secrets.xcconfig` — впишите туда `ANTHROPIC_API_KEY`.
 2. Открыть `AIChat.xcodeproj`, выбрать симулятор с iOS 18+, Run.
 3. После добавления/удаления файлов или изменения `project.yml` — снова запустить `Build.command`.
 
