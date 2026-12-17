@@ -5,28 +5,28 @@ import Testing
 struct AnthropicSSETests {
     @Test func textDeltaIsReturned() throws {
         let line = #"data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Привет"}}"#
-        #expect(try AnthropicSSE.event(fromLine: line) == .text("Привет"))
+        #expect(try AnthropicSSE.events(fromLine: line) == [.text("Привет")])
     }
 
     @Test func serviceLinesAreIgnored() throws {
-        #expect(try AnthropicSSE.event(fromLine: "event: content_block_delta") == .ignored)
-        #expect(try AnthropicSSE.event(fromLine: "") == .ignored)
-        #expect(try AnthropicSSE.event(fromLine: #"data: {"type":"ping"}"#) == .ignored)
-        #expect(try AnthropicSSE.event(fromLine: #"data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}}"#) == .ignored)
+        #expect(try AnthropicSSE.events(fromLine: "event: content_block_delta") == [])
+        #expect(try AnthropicSSE.events(fromLine: "") == [])
+        #expect(try AnthropicSSE.events(fromLine: #"data: {"type":"ping"}"#) == [])
+        #expect(try AnthropicSSE.events(fromLine: #"data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}}"#) == [])
     }
 
     @Test func messageStopEndsStream() throws {
-        #expect(try AnthropicSSE.event(fromLine: #"data: {"type":"message_stop"}"#) == .messageStop)
+        #expect(try AnthropicSSE.events(fromLine: #"data: {"type":"message_stop"}"#) == [.finished])
     }
 
     @Test func streamErrorIsThrownWithReason() {
         let line = #"data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#
-        #expect(throws: AIServiceError.overloaded) { try AnthropicSSE.event(fromLine: line) }
+        #expect(throws: AIServiceError.overloaded) { try AnthropicSSE.events(fromLine: line) }
     }
 
     @Test func refusalIsAnError() {
         let line = #"data: {"type":"message_delta","delta":{"stop_reason":"refusal"},"usage":{"output_tokens":1}}"#
-        #expect(throws: AIServiceError.refused) { try AnthropicSSE.event(fromLine: line) }
+        #expect(throws: AIServiceError.refused) { try AnthropicSSE.events(fromLine: line) }
     }
 
     @Test func httpErrorsCarryStatusAndMessage() {
@@ -52,9 +52,16 @@ struct AnthropicSSETests {
     }
 
     @Test func missingKeyIsReportedWithoutNetwork() async {
-        let service = AnthropicService(configuration: .init(apiKey: "", model: "claude-opus-5-5"))
-        await #expect(throws: AIServiceError.missingAPIKey) {
+        let service = AnthropicService(apiKey: "", model: "claude-opus-5-5", session: .shared)
+        await #expect(throws: AIServiceError.missingAPIKey(provider: "Anthropic", variable: "ANTHROPIC_API_KEY")) {
             for try await _ in service.streamReply(for: [AIMessage(role: .user, text: "Привет")]) {}
         }
+    }
+
+    @Test func missingKeyReasonNamesVariable() {
+        #expect(
+            AIServiceError.missingAPIKey(provider: "Groq", variable: "GROQ_API_KEY").reason
+                == "не задан ключ API Groq (впишите GROQ_API_KEY в Secrets.xcconfig)"
+        )
     }
 }
