@@ -48,24 +48,30 @@ targets:
         script: |
           set -euo pipefail
           out="${SCRIPT_OUTPUT_FILE_0:?}"
-          key="${ANTHROPIC_API_KEY:-}"
-          salt=($(od -An -v -N32 -tu1 /dev/urandom))
-          salt_list=""
-          for byte in "${salt[@]}"; do salt_list+="${salt_list:+, }$byte"; done
-          bytes_list=""
-          if [ -n "$key" ]; then
-            i=0
-            for byte in $(printf '%s' "$key" | od -An -v -tu1); do
-              bytes_list+="${bytes_list:+, }$(( byte ^ salt[i % ${#salt[@]}] ))"
-              i=$((i + 1))
-            done
-          fi
+          lines=""
+          for pair in "anthropic:${ANTHROPIC_API_KEY:-}" "gemini:${GEMINI_API_KEY:-}" "groq:${GROQ_API_KEY:-}"; do
+            name="${pair%%:*}"
+            key="${pair#*:}"
+            salt=($(od -An -v -N32 -tu1 /dev/urandom))
+            salt_list=""
+            for byte in "${salt[@]}"; do salt_list+="${salt_list:+, }$byte"; done
+            bytes_list=""
+            if [ -n "$key" ]; then
+              i=0
+              for byte in $(printf '%s' "$key" | od -An -v -tu1); do
+                bytes_list+="${bytes_list:+, }$(( byte ^ salt[i % ${#salt[@]}] ))"
+                i=$((i + 1))
+              done
+            fi
+            lines+="    static let $name = ObfuscatedKey(bytes: [$bytes_list], salt: [$salt_list])"$'\n'
+          done
           mkdir -p "$(dirname "$out")"
-          printf '%s\n' \
-            "// Сгенерировано фазой сборки «Obfuscate API key» (project.yml). Не редактировать." \
-            "extension ObfuscatedKey {" \
-            "    static let anthropic = ObfuscatedKey(bytes: [$bytes_list], salt: [$salt_list])" \
-            "}" > "$out"
+          {
+            echo "// Сгенерировано фазой сборки «Obfuscate API key» (project.yml). Не редактировать."
+            echo "extension ObfuscatedKey {"
+            printf '%s' "$lines"
+            echo "}"
+          } > "$out"
   AIChatTests:
     type: bundle.unit-test
     platform: iOS
